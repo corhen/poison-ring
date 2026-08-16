@@ -18,6 +18,7 @@ public class PoisonRingOverlay extends Overlay {
     private final Client client;
     private final PoisonRingPlugin plugin;
     private final PoisonRingConfig config;
+    private int cachedDiameter = -1;
 
     @Inject
     public PoisonRingOverlay(Client client, PoisonRingPlugin plugin, PoisonRingConfig config) {
@@ -31,6 +32,7 @@ public class PoisonRingOverlay extends Overlay {
     @Override
     public Dimension render(Graphics2D graphics) {
         if (!plugin.isPoisoned()) {
+            cachedDiameter = -1;
             return null;
         }
 
@@ -40,14 +42,18 @@ public class PoisonRingOverlay extends Overlay {
         }
 
         Rectangle bounds = healthOrb.getBounds();
-        
+
+        if (cachedDiameter == -1) {
+            cachedDiameter = bounds.height;
+        }
+
         int baseOrbX = bounds.x + (bounds.width - bounds.height);
         int baseOrbY = bounds.y;
 
         int finalX = baseOrbX + config.shiftX();
         int finalY = baseOrbY + config.shiftY();
-        int finalDiameter = bounds.height + config.diameter();
-        
+        int finalDiameter = cachedDiameter + config.diameter();
+
         double progress;
         if (config.testMode() && plugin.getTicksUntilDamage() == 0) {
             progress = 0.5; // Show a half-circle in test mode so you can see the arc
@@ -56,7 +62,7 @@ public class PoisonRingOverlay extends Overlay {
         }
         
         int startAngle = 90;
-        int extent = (int) -(360 * progress); 
+        int extent = (int) -(360 * progress);
 
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         graphics.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
